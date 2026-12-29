@@ -46,6 +46,45 @@
   --hair: 1px;
 }
 
+/* Accent themes, set by the /theme command. Only the accent ramp moves:
+   grounds, body text and the paper notes are the same in all three.
+   --t-grad has to be restated nowhere, because it is declared on the
+   same element these override. */
+html[data-theme="amber"] {
+  --t-a1:     #ffd98a;
+  --t-a2:     #e08a2e;
+  --t-accent: #f0b050;
+  --t-depth:  #6e4314;
+  --t-info:   #d9c49f;
+}
+
+html[data-theme="green"] {
+  --t-a1:     #9df2b4;
+  --t-a2:     #2fa864;
+  --t-accent: #62d28d;
+  --t-depth:  #1c5a38;
+  --t-info:   #a8d0b5;
+}
+
+/* Project colours. A page or a list entry names one with data-accent,
+   and it applies only while the visitor has not chosen a /theme. To
+   drop the idea, delete this block: everything falls back to blue. */
+html:not([data-theme]) [data-accent="copper"], html[data-accent="copper"]:not([data-theme]) {
+  --t-a1: #ffc3a0; --t-a2: #d9703a; --t-accent: #ec9566; --t-depth: #6b3519; --t-info: #dcbcaa;
+}
+html:not([data-theme]) [data-accent="rose"], html[data-accent="rose"]:not([data-theme]) {
+  --t-a1: #ffb3c7; --t-a2: #e0567f; --t-accent: #f08aa6; --t-depth: #6e2540; --t-info: #dcb3c0;
+}
+html:not([data-theme]) [data-accent="yellow"], html[data-accent="yellow"]:not([data-theme]) {
+  --t-a1: #ffe48a; --t-a2: #d9a514; --t-accent: #ebc64a; --t-depth: #66500f; --t-info: #d9cd9f;
+}
+html:not([data-theme]) [data-accent="green"], html[data-accent="green"]:not([data-theme]) {
+  --t-a1: #9df2b4; --t-a2: #2fa864; --t-accent: #62d28d; --t-depth: #1c5a38; --t-info: #a8d0b5;
+}
+html:not([data-theme]) [data-accent="violet"], html[data-accent="violet"]:not([data-theme]) {
+  --t-a1: #cdbdff; --t-a2: #8766e8; --t-accent: #ab93f5; --t-depth: #402c7d; --t-info: #c2b8df;
+}
+
 /* --- 2. Reset -------------------------------------------- */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -150,7 +189,12 @@ h1, h2 { margin: 0; font-size: inherit; font-weight: inherit; }
   font-size: clamp(0.8125rem, 0.45rem + 0.6vw, 1.0625rem);
   line-height: 1.55;
 
-  width: min(100ch, 100%);
+  /* a fixed measure, not a percentage: .stage shrinks to fit, so any
+     percentage here resolves against the longest line inside, and a
+     wordier row or a command's output would widen the whole window and
+     carry the sticky notes off with it */
+  width: 84.4ch;
+  max-width: 100%;
   background: var(--t-bg);
   border-radius: 10px;
   overflow: hidden;
@@ -219,6 +263,7 @@ h1, h2 { margin: 0; font-size: inherit; font-weight: inherit; }
 
 .meta { color: var(--t-dim); font-size: 0.92em; }
 .meta span { display: block; }
+.meta .meta-role { color: var(--t-fg2); }
 
 /* --- 7. Right column -------------------------------------- */
 
@@ -285,7 +330,11 @@ a.row:hover .row-cmd { color: var(--t-accent); }
 
 .line-echo { color: var(--t-dim); }
 .line-err  { color: var(--t-accent); }
-.line-out  { color: var(--t-fg); }
+/* pre-wrap: the listings are lined up with spaces */
+.line-out  { color: var(--t-fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.line-out a { color: var(--t-accent); }
+.line-out a:hover,
+.line-out a:focus-visible { color: var(--t-fg); text-decoration: underline; }
 
 .prompt {
   display: flex;
@@ -304,6 +353,7 @@ a.row:hover .row-cmd { color: var(--t-accent); }
 }
 
 #cmd {
+  scroll-margin-block: 1.5rem;     /* never flush with the screen edge */
   flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
@@ -640,6 +690,7 @@ html[data-boot="go"] .cursor {
 
 body.page {
   display: block;
+  place-items: normal;          /* the home screen centers; left on, it shrinks a sticky header */
   padding: 0;
   font-size: clamp(0.8125rem, 0.45rem + 0.6vw, 1.0625rem);
   line-height: 1.6;
@@ -659,18 +710,47 @@ body.page {
   padding-bottom: 6ch;
 }
 
+/* the label hides the dashes behind it by painting the ground it sits
+   on, and out here that is the page rather than the window */
+body.page .box-label { background: var(--t-page); }
+
 /* --- command bar header ----------------------------------- */
 
+/* One bar for every page: same width whatever the column under it, the
+   same links in the same order, and a transition layer of its own so
+   the page change happens beneath it. It stays at the top while you
+   scroll, or leaving from halfway down a page would have no bar to
+   hold still. */
 .cmdbar {
+  position: relative;
+  z-index: 10;
+  background: var(--t-page);
+  border-bottom: var(--hair) solid var(--t-rule);
+  view-transition-name: bar;
+}
+.cmdbar-in {
+  width: min(124ch, 100% - 6ch);
+  margin-inline: auto;
+  padding-block: 1.6ch;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.6em 3ch;
-  padding-top: 3ch;
+}
+@media (min-width: 62.01rem) {
+  .cmdbar { position: sticky; top: 0; }
+  html { scroll-padding-top: 5rem; }
+}
+@media (max-width: 54rem) {
+  .cmdbar-in { width: min(96ch, 100% - 4ch); }
 }
 
 .cmdbar-echo .chev { margin-right: 1ch; }
+.cmdbar-lead { display: flex; flex-wrap: wrap; gap: 0 2.5ch; }
+.cmdbar-back { color: var(--t-dim); }
+.cmdbar-back:hover,
+.cmdbar-back:focus-visible { color: var(--t-accent); }
 .cmdbar-nav { display: flex; flex-wrap: wrap; gap: 0 2.5ch; }
 .cmdbar-nav a { color: var(--t-dim); }
 .cmdbar-nav a:hover,
@@ -824,51 +904,31 @@ body.page {
 .skills dt { color: var(--t-accent); }
 .skills dd { margin: 0; min-width: 0; }
 
-/* --- page-load reveal ------------------------------------- */
-
-body.page .doc > .rise {
-  animation: riseIn 620ms var(--t-ease) both;
-  animation-delay: calc(var(--i) * 45ms);
-}
-
-body.page .doc > .page-title.rise {
-  animation: blurIn 1400ms var(--t-ease) 180ms both;
-}
-
-/* --- scroll reveal -----------------------------------------
-   Same vocabulary as the boot sequence: the box draws its own
-   dashed border, the rail grows down, then the records rise in.
-   The closed state is gated on html.js and the observer that
-   opens it is inline in the page, so the pair cannot come apart.
+/* --- arriving on a page ------------------------------------
+   One entrance per page. Through a page transition that is the
+   wipe, and html.arrived turns this off; on a direct visit, or in
+   a browser without the transitions, the page fades in whole.
    ----------------------------------------------------------- */
 
-html.js body.page [data-reveal] .sec-head,
-html.js body.page [data-reveal] .rise        { opacity: 0; }
-html.js body.page [data-reveal] .d-box::before { clip-path: inset(0% 100% 100% 0%); }
-html.js body.page [data-reveal] .timeline::after { transform: scaleY(0); }
+body.page .doc,
+body.page .foot { animation: fadeIn 260ms linear backwards; }
+html.arrived body.page .doc,
+html.arrived body.page .foot { animation: none; }
 
-/* blurIn rather than riseIn: riseIn rides an expo-out curve that
-   front-loads nearly all its motion into the first quarter of its
-   duration, so the title landed almost instantly however long it
-   ran. A blur resolving is even across its whole run, which is
-   what makes it read at the same pace as the box drawing. */
-body.page [data-reveal].seen .sec-head {
-  animation: blurIn 820ms var(--t-ease) both;
-}
-body.page [data-reveal].seen .d-box::before {
-  animation: drawBox 760ms var(--t-ease) 260ms both;
-}
-body.page [data-reveal].seen .timeline::after {
-  animation: railIn 820ms var(--t-ease) 540ms both;
-}
-body.page [data-reveal].seen .rise {
-  animation: riseIn 620ms var(--t-ease) both;
-  animation-delay: calc(640ms + var(--i) * 100ms);
-}
+/* --- scroll reveal -----------------------------------------
+   A section comes in as one piece. The closed state is gated on
+   html.js and the observer that opens it is inline in the page, so
+   the pair cannot come apart. The animation has no end state and
+   only fills backwards, so it hands over to whatever opacity the
+   element really has -- the projects list dims its own entries.
+   ----------------------------------------------------------- */
 
-@keyframes railIn {
-  from { transform: scaleY(0); }
-  to   { transform: scaleY(1); }
+html.js body.page [data-reveal]:not(.seen) { opacity: 0; }
+body.page [data-reveal].seen { animation: sectionIn 350ms ease-out backwards; }
+body.page [data-reveal].still { animation: none; }
+
+@keyframes sectionIn {
+  from { opacity: 0; transform: translateY(0.75rem); }
 }
 
 @keyframes blurIn {
@@ -906,46 +966,39 @@ body.page [data-reveal].seen .rise {
 
 @view-transition { navigation: auto; }
 
+/* The new page sweeps in from the right, sliding and sharpening out of
+   a blur, while the old one is pushed left and dims. Slow on purpose,
+   and on an even curve: --t-ease does nearly all its travel in the
+   first instant, which makes any duration read as a jump cut. A 340ms
+   version with no blur or movement was tried and was too faint. */
+::view-transition { background: var(--t-page); }
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;              /* drop the default cross-fade */
-  mix-blend-mode: normal;
+  animation: 800ms cubic-bezier(0.6, 0, 0.2, 1) both;
+  mix-blend-mode: normal;       /* one page over the other, not a cross-fade */
 }
-
-/* an edge sweeping right to left, resolving out of blur: the same
-   clip reveal the window and the boxes use, and the same blur the
-   titles use */
-::view-transition-new(root) {
-  animation: pageIn 620ms var(--t-ease) both;
-  z-index: 1;
-}
-
-::view-transition-old(root) {
-  animation: pageOut 420ms var(--t-ease) both;
-}
+::view-transition-old(root) { animation-name: pageOut; z-index: 0; }
+::view-transition-new(root) { animation-name: pageIn; z-index: 1; }
 
 @keyframes pageIn {
-  from { clip-path: inset(0 0 0 100%); filter: blur(10px); }
-  to   { clip-path: inset(0 0 0 0);    filter: blur(0); }
+  from { clip-path: inset(0 0 0 100%); transform: translateX(14%); filter: blur(12px); }
+  to   { clip-path: inset(0); transform: none; filter: blur(0); }
 }
-
 @keyframes pageOut {
-  to { opacity: 0; transform: translateX(-3%); }
+  to { transform: translateX(-16%); opacity: 0.15; }
 }
 
-/* Going back a step wipes the other way, so the motion matches the
-   direction you asked to travel. Only the animation name is replaced;
-   duration, easing and fill come from the shorthand above. */
+/* going back is the same thing in a mirror */
 html[data-nav="back"]::view-transition-new(root) { animation-name: pageInBack; }
 html[data-nav="back"]::view-transition-old(root) { animation-name: pageOutBack; }
 
 @keyframes pageInBack {
-  from { clip-path: inset(0 0 0 100%); filter: blur(10px); }
-  to   { clip-path: inset(0 0 0 0);    filter: blur(0); }
+  from { clip-path: inset(0 100% 0 0); transform: translateX(-14%); filter: blur(12px); }
+  to   { clip-path: inset(0); transform: none; filter: blur(0); }
 }
-
 @keyframes pageOutBack {
-  to { opacity: 0; transform: translateX(3%); }
+  to { transform: translateX(16%); opacity: 0.15; }
 }
 
 /* ============================================================
@@ -992,7 +1045,9 @@ html[data-nav="back"]::view-transition-old(root) { animation-name: pageOutBack; 
 .work-item {
   display: grid;
   gap: 0.75em;
-  padding-block: 9ch;
+  position: relative;
+  --pad: 9ch;
+  padding-block: var(--pad);
   scroll-margin-top: 4ch;
 }
 
@@ -1042,6 +1097,20 @@ html[data-nav="back"]::view-transition-old(root) { animation-name: pageOutBack; 
 .work-cat  { color: var(--t-accent); font-size: 0.95em; }
 .work-desc { color: var(--t-fg2); max-width: 56ch; line-height: 1.75; }
 
+/* The visible way in. Its link is stretched over the whole entry, so a
+   click anywhere on the text opens the project; the empty space between
+   entries is left out of it. */
+.work-more { margin-top: 0.35em; }
+.work-more a { color: var(--t-accent); }
+.work-more a::after { content: ""; position: absolute; inset: var(--pad) 0; }
+.work-item:first-child .work-more a::after { top: 0; }
+.work-more .arr { display: inline-block; transition: transform 200ms var(--t-ease); }
+.work-item:hover .work-more a,
+.work-more a:focus-visible { text-decoration: underline; text-underline-offset: 0.3em; }
+.work-item:hover .arr,
+.work-more a:focus-visible .arr { transform: translateX(0.6ch); }
+.work-title a { position: relative; z-index: 1; }      /* keeps its own hover */
+
 /* --- the window ------------------------------------------- */
 
 .browser {
@@ -1057,8 +1126,6 @@ html[data-nav="back"]::view-transition-old(root) { animation-name: pageOutBack; 
   overflow: hidden;
   background: var(--t-bg);
 }
-
-html.js .browser-win { animation: screenOpen 820ms var(--t-ease) 420ms both; }
 
 .browser-bar {
   display: flex;
@@ -1132,6 +1199,7 @@ html.js .browser-win { animation: screenOpen 820ms var(--t-ease) 420ms both; }
 }
 
 .browser-view {
+  display: block;
   position: relative;
   aspect-ratio: 16 / 10;
   background: var(--t-page);
@@ -1156,20 +1224,26 @@ html.js .browser-win { animation: screenOpen 820ms var(--t-ease) 420ms both; }
 }
 .shot.is-on { opacity: 1; transform: none; }
 
-/* --- scroll reveal for the list --------------------------- */
+/* a block diagram three times wider than it is tall: cropped to fill,
+   it loses both ends and every label */
+.shot-fit { object-fit: contain; object-position: center; background: #fff; padding: 1ch; }
 
-html.js body.page .work-item[data-reveal] .work-dash { transform: scaleX(0); }
-body.page .work-item[data-reveal].seen .work-dash {
-  animation: ruleIn 760ms var(--t-ease) 120ms both;
+.view-tag {
+  position: absolute;
+  right: 1.2ch;
+  bottom: 1.2ch;
+  padding: 0.3em 1ch;
+  border-radius: 3px;
+  background: var(--t-page);
+  color: var(--t-accent);
+  font-size: 0.9em;
+  opacity: 0;
+  transition: opacity 200ms linear;
 }
+.browser-view:hover .view-tag { opacity: 1; }
 
-/* the generic section reveal holds .rise back a full second while
-   a dashed box draws itself. Nothing draws here but a hairline, so
-   these come in straight away instead. */
-body.page .work-item[data-reveal].seen .rise {
-  animation: riseIn 820ms var(--t-ease) both;
-  animation-delay: calc(var(--i) * 110ms);
-}
+/* the circuit board is in the lower half of this photo */
+.shot-low { object-position: center 72%; }
 
 @media (max-width: 62rem) {
   .doc-wide { width: min(96ch, 100% - 4ch); }
@@ -1188,7 +1262,7 @@ body.page .work-item[data-reveal].seen .rise {
     z-index: 2;
   }
   .work .browser-win { border-radius: 0 0 10px 10px; }
-  .work-item { padding-block: 6ch; scroll-margin-top: 2ch; }
+  .work-item { --pad: 6ch; scroll-margin-top: 2ch; }
   .tab { padding-inline: 0.6ch; font-size: 0.74em; }
 }
 
@@ -1283,13 +1357,19 @@ body.page { --blk-kick: min(0.15ch, 0.25vw); }
   margin-bottom: 1.5em;
 }
 
-.proj-facts {
+/* the work itself beside the facts about it, so the first screen of a
+   project page shows something that was built */
+.proj-head { padding-top: 3ch; }
+
+.proj-top {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(32ch, 1fr));
+  grid-template-columns: minmax(0, 1fr) 38ch;
   gap: 3ch;
   align-items: start;
   margin-top: 5ch;
 }
+
+.proj-facts { display: grid; gap: 3ch; }
 
 /* "institution" is 11 characters and the shared 9ch label column
    clipped it straight into the value */
@@ -1319,13 +1399,6 @@ body.page { --blk-kick: min(0.15ch, 0.25vw); }
 }
 
 .prose { display: grid; gap: 1.15em; max-width: 68ch; }
-
-.media-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 34ch;
-  gap: 3ch;
-  align-items: start;
-}
 
 .media-box { padding: 2.5ch; }
 .media-box video,
@@ -1371,7 +1444,7 @@ a.proj-step:hover .nav-name,
 a.proj-step:focus-visible .nav-name { color: var(--t-a1); }
 
 @media (max-width: 54rem) {
-  .media-grid { grid-template-columns: minmax(0, 1fr); }
+  .proj-top { grid-template-columns: minmax(0, 1fr); }
   .proj-nav { margin-top: 5ch; }
 }
 
@@ -1529,6 +1602,132 @@ a.proj-step:focus-visible .nav-name { color: var(--t-a1); }
 
 @media (min-width: 95rem) {
   .doc .note-arrow { display: block; }
+}
+
+/* the prompt note leaves once the prompt has been used */
+.note.gone { opacity: 0; transition: opacity 420ms linear; }
+
+/* ============================================================
+   Page footer
+   A sibling of .doc and not a child: the prompt note is positioned
+   from the bottom of .doc, so anything added inside it would push
+   the note off the prompt it points at.
+   ============================================================ */
+
+.foot {
+  width: min(96ch, 100% - 6ch);
+  margin-inline: auto;
+  padding-block: 2.5ch 4ch;
+  border-top: var(--hair) solid var(--t-rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6em 3ch;
+  color: var(--t-dim);
+}
+/* sized on the children: on .foot itself it would shrink the ch the
+   width is measured in, and the footer would miss the column edges */
+.foot > * { font-size: 0.92em; }
+.foot-wide { width: min(124ch, 100% - 6ch); }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 2.5ch; }
+.foot-links a:hover,
+.foot-links a:focus-visible { color: var(--t-accent); }
+
+.lost-box { max-width: 52ch; margin-block: 4ch 6ch; }
+
+@media (max-width: 62rem) {
+  .foot-wide { width: min(96ch, 100% - 4ch); }
+}
+@media (max-width: 54rem) {
+  .foot { width: min(96ch, 100% - 4ch); }
+}
+
+/* ============================================================
+   The bear  (optional: goes with assets/js/bear.js)
+   ============================================================ */
+
+.pal {
+  position: fixed;
+  left: 1.5rem;
+  bottom: 1.5rem;
+  width: 3.5rem;
+  z-index: 2;
+  /* its own layer in a page change, so it stays put while the page
+     underneath is wiped */
+  view-transition-name: pal;
+}
+.pal[hidden] { display: none; }
+.pal svg { display: block; width: 100%; height: auto; }
+.pal-say {
+  position: absolute;
+  left: 100%;
+  bottom: 90%;
+  color: var(--t-accent);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.pal-foot { position: relative; left: auto; bottom: auto; width: 2.6rem; view-transition-name: none; }
+
+/* ============================================================
+   Project demos  (optional: goes with assets/js/demos.js)
+   ============================================================ */
+
+.demo[hidden] { display: none; }
+.demo-lede { color: var(--t-fg2); max-width: 68ch; line-height: 1.7; margin-bottom: 2.5ch; }
+.demo-box { padding: 2.5ch; display: grid; gap: 2ch; }
+.demo-box svg { display: block; width: 100%; height: auto; font-family: var(--t-mono); }
+.demo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 1.5ch; }
+.demo-name { min-width: 6ch; color: var(--t-dim); }
+.demo-how { color: var(--t-fg2); line-height: 1.6; }
+.demo-how p { color: var(--t-accent); }
+.demo-how ol { margin: 0.4em 0 0; padding-left: 3ch; }
+.demo-how li::marker { color: var(--t-dim); }
+.demo-how b { color: var(--t-fg); font-weight: 500; }
+.demo-say { min-height: 1.6em; color: var(--t-fg2); }
+.demo-say b { color: var(--t-accent); font-weight: 500; }
+
+.key {
+  padding: 0.35em 1.2ch;
+  border: var(--hair) solid var(--t-rule);
+  border-radius: 3px;
+  background: var(--t-bg);
+  color: var(--t-fg2);
+  font: inherit;
+  cursor: pointer;
+}
+.key:hover { color: var(--t-fg); border-color: var(--t-dim); }
+.key[aria-pressed="true"] { color: var(--t-page); background: var(--t-accent); border-color: var(--t-accent); }
+
+/* glove */
+.glove { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 2ch; align-items: center; }
+.hand-stage { display: block; width: 100%; aspect-ratio: 6 / 5; touch-action: pan-y; cursor: grab; }
+.hand-stage:active { cursor: grabbing; }
+.trace-raw { fill: none; stroke: var(--t-dim); stroke-width: 1.2; }
+.trace-fit { fill: none; stroke: var(--t-a1); stroke-width: 2.5; }
+.demo-box .lab { fill: var(--t-dim); font-size: 14px; }
+@media (max-width: 54rem) {
+  .glove { grid-template-columns: minmax(0, 1fr); }
+}
+/* the flat hand, drawn only where there is no WebGL */
+.bone { stroke: var(--t-a2); stroke-width: 5; stroke-linecap: round; }
+.joint { fill: var(--t-a1); }
+.palm { fill: var(--t-depth); opacity: 0.55; }
+
+/* datapath */
+.part rect { fill: var(--t-bg); stroke: #4a4d57; stroke-width: 1.5; }
+.part text { fill: var(--t-dim); font-size: 15px; text-anchor: middle; }
+.part.is-on rect { fill: var(--t-depth); stroke: var(--t-a1); }
+.part.is-on text { fill: var(--t-fg); }
+.wire { fill: none; stroke: #4a4d57; stroke-width: 2; }
+.wire.is-on { stroke: var(--t-a1); stroke-width: 3; stroke-dasharray: 8 5; animation: wireRun 0.7s linear infinite; }
+@keyframes wireRun { to { stroke-dashoffset: -13; } }
+.states { display: flex; flex-wrap: wrap; gap: 0 2.5ch; margin: 0; padding: 0; list-style: none; color: var(--t-dim); }
+.states .is-on { color: var(--t-accent); }
+.states .is-on::before { content: "> "; }
+
+/* the drawings shrink with the column but their lettering must not */
+@media (max-width: 40rem) {
+  .part text { font-size: 22px; }
 }
 
 /* --- 18. Reduced motion ----------------------------------- */

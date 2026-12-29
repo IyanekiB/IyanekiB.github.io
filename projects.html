@@ -7,8 +7,27 @@
   <meta name="author" content="Iyan Nekib">
   <title>Projects — Iyan Nekib</title>
 
+  <link rel="canonical" href="https://iyanekib.github.io/projects.html">
+  <meta name="theme-color" content="#24252a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Iyan Nekib">
+  <meta property="og:title" content="Projects — Iyan Nekib">
+  <meta property="og:description" content="Projects by Iyan Nekib — machine learning, embedded systems, computer architecture and full-stack software.">
+  <meta property="og:url" content="https://iyanekib.github.io/projects.html">
+  <meta property="og:image" content="https://iyanekib.github.io/assets/images/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Iyan Nekib, Associate Data Engineer at IBM Canada">
+  <meta name="twitter:card" content="summary_large_image">
+
   <script>
     document.documentElement.classList.add('js');
+    /* a saved accent theme, applied before first paint so the page never
+       flashes the default first. No choice means no attribute. */
+    try {
+      var theme = localStorage.getItem('ink.theme');
+      if (theme === 'blue' || theme === 'amber' || theme === 'green') document.documentElement.dataset.theme = theme;
+    } catch (e) { /* storage blocked — stay blue */ }
     /* the browser would otherwise drop you where you last were on this
        page; set before first paint so there is no visible jump */
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -21,7 +40,23 @@
         sessionStorage.removeItem('ink.nav');
       }
     } catch (e) { /* private browsing — the default wipe is fine */ }
+    /* Reached through a page transition: the wipe is the entrance, so
+       nothing on the page plays a second one. The browser's own Back
+       button gets the reverse wipe, whichever page it lands on. */
+    window.addEventListener('pagereveal', function (e) {
+      var el = document.documentElement;
+      var act = window.navigation && window.navigation.activation;
+      if (act && act.navigationType === 'traverse') {
+        if (act.from && act.entry.index < act.from.index) el.dataset.nav = 'back';
+        else delete el.dataset.nav;
+      }
+      if (e.viewTransition) el.classList.add('arrived');
+    });
   </script>
+
+  <!-- hold the first paint until the whole page is in, so a page change
+       photographs the finished thing, bear included -->
+  <link rel="expect" href="#end" blocking="render">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,18 +105,24 @@
     </defs>
   </svg>
 
-  <div class="doc doc-wide">
-
-    <header class="cmdbar rise" style="--i:0">
-      <p class="cmdbar-echo"><span class="chev" aria-hidden="true">&gt;</span>/projects</p>
+  <!-- the same bar, to the pixel, on every page: it holds still while
+       the page changes beneath it -->
+  <header class="cmdbar">
+    <div class="cmdbar-in">
+      <div class="cmdbar-lead">
+        <a class="cmdbar-back" href="./" data-back>&larr; back</a>
+        <p class="cmdbar-echo"><span class="chev" aria-hidden="true">&gt;</span>/projects</p>
+      </div>
       <nav class="cmdbar-nav" aria-label="Site sections">
         <a class="jt" href="./">/home</a>
         <a class="jt" href="about.html">/about</a>
+        <a class="jt" href="projects.html">/projects</a>
         <a class="jt" href="resume.html">/resume</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <hr class="rule">
+  <div class="doc doc-wide">
 
     <h1 class="page-title rise" style="--i:1">
       <span class="vh">Projects</span>
@@ -99,7 +140,8 @@
 
     <p class="lede rise" style="--i:2">
       Five projects spanning machine learning, embedded systems, computer
-      architecture and full-stack software. Scroll through them, or pick a tab.
+      architecture and full-stack software. Scroll through them
+      or pick a tab, then click a project to read more.
     </p>
 
     <div class="work">
@@ -108,7 +150,7 @@
            screen, where this collapses to one block column, it lands
            above the list and pins to the top of the viewport. On wide
            screens explicit grid placement moves it to the right. -->
-      <aside class="browser">
+      <aside class="browser" data-accent="copper">
         <div class="browser-win">
 
           <div class="browser-bar">
@@ -126,20 +168,23 @@
             <span class="u-ico">&#9737;</span><span class="u-host">iyanekib.github.io/projects/</span><b class="u-slug">neura-glove</b>
           </p>
 
-          <div class="browser-view">
-            <img class="shot is-on" src="assets/images/NeuraGlove.jpg" alt="" decoding="async" loading="eager">
+          <!-- a second way in for the mouse; the entry beside it carries the
+               real link, so this one is kept out of the tab order -->
+          <a class="browser-view" href="projects/neura-glove.html" tabindex="-1" aria-hidden="true">
+            <img class="shot shot-low is-on" src="assets/images/NeuraGlove.jpg" alt="" decoding="async" loading="eager">
             <img class="shot" src="assets/images/DiseasePred.jpg" alt="" decoding="async" loading="lazy">
             <img class="shot" src="assets/images/TrainModel.jpg" alt="" decoding="async" loading="lazy">
             <img class="shot" src="assets/images/SimCiv.jpg" alt="" decoding="async" loading="lazy">
-            <img class="shot" src="assets/images/MIPS32.jpg" alt="" decoding="async" loading="lazy">
-          </div>
+            <img class="shot shot-fit" src="assets/images/MIPS32.jpg" alt="" decoding="async" loading="lazy">
+            <span class="view-tag">view project &rarr;</span>
+          </a>
 
         </div>
       </aside>
 
       <div class="work-list">
 
-        <article class="work-item" id="p1" data-i="0" data-slug="neura-glove" data-reveal>
+        <article class="work-item" id="p1" data-i="0" data-slug="neura-glove" data-accent="copper" data-reveal>
           <p class="work-head rise" style="--i:0">
             <span class="work-n">01</span>
             <span class="work-dash" aria-hidden="true"></span>
@@ -147,11 +192,12 @@
           </p>
           <h2 class="work-title rise" style="--i:1"><a class="jt" href="projects/neura-glove.html">NEURA Glove</a></h2>
           <p class="work-cat rise" style="--i:2">Senior Design · ML</p>
-          <p class="work-desc rise" style="--i:3">ML-powered smart glove achieving 21-point 3D hand pose reconstruction with ≤50ms latency using LSTM networks and Kalman filtering for Unity VR hand tracking.</p>
+          <p class="work-desc rise" style="--i:3">A sensor glove that rebuilds a 21-point 3D hand pose for Unity VR in 50ms or less, using an LSTM and a Kalman filter.</p>
           <p class="tags rise" style="--i:4"><span>Python</span><span>LSTM</span><span>Kalman Filter</span><span>Unity VR</span><span>MediaPipe</span><span>IMU</span></p>
+          <p class="work-more rise" style="--i:5"><a href="projects/neura-glove.html">view project<span class="vh">: NEURA Glove</span> <span class="arr" aria-hidden="true">&rarr;</span></a></p>
         </article>
 
-        <article class="work-item" id="p2" data-i="1" data-slug="disease-prediction" data-reveal>
+        <article class="work-item" id="p2" data-i="1" data-slug="disease-prediction" data-accent="rose" data-reveal>
           <p class="work-head rise" style="--i:0">
             <span class="work-n">02</span>
             <span class="work-dash" aria-hidden="true"></span>
@@ -159,11 +205,12 @@
           </p>
           <h2 class="work-title rise" style="--i:1"><a class="jt" href="projects/disease-prediction.html">Disease-Symptom Prediction</a></h2>
           <p class="work-cat rise" style="--i:2">Machine Learning</p>
-          <p class="work-desc rise" style="--i:3">Multi-model ML pipeline benchmarking Random Forest, SVM, and MLP classifiers on symptom text data, achieving ≥99% accuracy with NLP preprocessing and 10-seed validation.</p>
+          <p class="work-desc rise" style="--i:3">Random Forest, SVM and MLP classifiers compared on symptom text over ten seeds, each reaching at least 99% accuracy on the dataset.</p>
           <p class="tags rise" style="--i:4"><span>Python</span><span>scikit-learn</span><span>Random Forest</span><span>NLP</span><span>NLTK</span><span>Pandas</span></p>
+          <p class="work-more rise" style="--i:5"><a href="projects/disease-prediction.html">view project<span class="vh">: Disease-Symptom Prediction</span> <span class="arr" aria-hidden="true">&rarr;</span></a></p>
         </article>
 
-        <article class="work-item" id="p3" data-i="2" data-slug="train-simulation" data-reveal>
+        <article class="work-item" id="p3" data-i="2" data-slug="train-simulation" data-accent="yellow" data-reveal>
           <p class="work-head rise" style="--i:0">
             <span class="work-n">03</span>
             <span class="work-dash" aria-hidden="true"></span>
@@ -171,11 +218,12 @@
           </p>
           <h2 class="work-title rise" style="--i:1"><a class="jt" href="projects/train-simulation.html">Train System Simulation</a></h2>
           <p class="work-cat rise" style="--i:2">Systems Software</p>
-          <p class="work-desc rise" style="--i:3">Full-scale rail system simulation with centralized traffic control, wayside signaling, and physics-based train motion using a real-time MVC architecture at 0.1-second control resolution.</p>
+          <p class="work-desc rise" style="--i:3">A rail network simulated end to end, from the dispatch office to the physics of each train, updating every 0.1 seconds.</p>
           <p class="tags rise" style="--i:4"><span>Python</span><span>PyQt</span><span>MVC</span><span>CTC</span><span>Real-Time Systems</span><span>Conda</span></p>
+          <p class="work-more rise" style="--i:5"><a href="projects/train-simulation.html">view project<span class="vh">: Train System Simulation</span> <span class="arr" aria-hidden="true">&rarr;</span></a></p>
         </article>
 
-        <article class="work-item" id="p4" data-i="3" data-slug="civilization-replica" data-reveal>
+        <article class="work-item" id="p4" data-i="3" data-slug="civilization-replica" data-accent="green" data-reveal>
           <p class="work-head rise" style="--i:0">
             <span class="work-n">04</span>
             <span class="work-dash" aria-hidden="true"></span>
@@ -183,11 +231,12 @@
           </p>
           <h2 class="work-title rise" style="--i:1"><a class="jt" href="projects/civilization-replica.html">Java Civilization VI Replica</a></h2>
           <p class="work-cat rise" style="--i:2">Software Engineering</p>
-          <p class="work-desc rise" style="--i:3">Modular Civilization-style strategy game with city, unit, and combat mechanics built using OOP and Extreme Programming, achieving 90%+ test coverage through Test-Driven Development.</p>
+          <p class="work-desc rise" style="--i:3">A Civilization-style strategy game with cities, units and combat, built test-first in Java to over 90% coverage.</p>
           <p class="tags rise" style="--i:4"><span>Java</span><span>JUnit</span><span>TDD</span><span>OOP</span><span>Gradle</span><span>Git</span></p>
+          <p class="work-more rise" style="--i:5"><a href="projects/civilization-replica.html">view project<span class="vh">: Java Civilization VI Replica</span> <span class="arr" aria-hidden="true">&rarr;</span></a></p>
         </article>
 
-        <article class="work-item" id="p5" data-i="4" data-slug="mips-cpu" data-reveal>
+        <article class="work-item" id="p5" data-i="4" data-slug="mips-cpu" data-accent="violet" data-reveal>
           <p class="work-head rise" style="--i:0">
             <span class="work-n">05</span>
             <span class="work-dash" aria-hidden="true"></span>
@@ -195,8 +244,9 @@
           </p>
           <h2 class="work-title rise" style="--i:1"><a class="jt" href="projects/mips-cpu.html">32-bit MIPS CPU</a></h2>
           <p class="work-cat rise" style="--i:2">Computer Architecture</p>
-          <p class="work-desc rise" style="--i:3">Multi-cycle 32-bit MIPS processor implemented in VHDL with FSM-based control, external memory interfacing, and validation via Tcl simulation and Zynq/BRAM C/C++ testing on FPGA.</p>
+          <p class="work-desc rise" style="--i:3">A multi-cycle 32-bit MIPS processor written in VHDL, simulated in Vivado and run on a Zynq FPGA.</p>
           <p class="tags rise" style="--i:4"><span>VHDL</span><span>Vivado</span><span>MIPS32</span><span>FSM</span><span>Zynq</span><span>C++</span></p>
+          <p class="work-more rise" style="--i:5"><a href="projects/mips-cpu.html">view project<span class="vh">: 32-bit MIPS CPU</span> <span class="arr" aria-hidden="true">&rarr;</span></a></p>
         </article>
 
       </div>
@@ -219,6 +269,16 @@
 
   </div>
 
+  <footer class="foot foot-wide">
+    <p>Iyan Nekib &middot; Halifax, Nova Scotia</p>
+    <nav class="foot-links" aria-label="Contact">
+      <a href="mailto:iyan.n@outlook.com">email</a>
+      <a href="https://github.com/IyanekiB" target="_blank" rel="noopener noreferrer">github</a>
+      <a href="https://www.linkedin.com/in/iyan-nekib/" target="_blank" rel="noopener noreferrer">linkedin</a>
+    </nav>
+    <p>Plain HTML, CSS and JS. No frameworks. <a class="link" href="https://github.com/IyanekiB/IyanekiB.github.io" target="_blank" rel="noopener noreferrer">Source</a></p>
+  </footer>
+
   <script>
     /* Scroll reveal. Inline on purpose: the closed state is CSS gated
        on html.js, so whatever opens it must not depend on a request
@@ -240,10 +300,16 @@
           io.unobserve(e.target);
         });
       }, { rootMargin: '0px 0px -12% 0px' });
-      [].forEach.call(secs, function (el) { io.observe(el); });
+      [].forEach.call(secs, function (el) {
+        /* already on screen: simply be there, with no entrance */
+        if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('seen', 'still');
+        else io.observe(el);
+      });
     })();
   </script>
 
   <script src="assets/js/terminal.js"></script>
+  <script src="assets/js/bear.js"></script>
+  <i id="end" hidden></i>
 </body>
 </html>

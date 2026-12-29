@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-root="../">
+<html lang="en" data-root="../" data-accent="violet">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
@@ -7,8 +7,27 @@
   <meta name="author" content="Iyan Nekib">
   <title>32-bit MIPS CPU (Multi-Cycle) — Iyan Nekib</title>
 
+  <link rel="canonical" href="https://iyanekib.github.io/projects/mips-cpu.html">
+  <meta name="theme-color" content="#24252a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Iyan Nekib">
+  <meta property="og:title" content="32-bit MIPS CPU (Multi-Cycle) — Iyan Nekib">
+  <meta property="og:description" content="32-bit MIPS CPU (Multi-Cycle) — VHDL implementation with FSM-based control, external memory interfacing, and Zynq FPGA synthesis.">
+  <meta property="og:url" content="https://iyanekib.github.io/projects/mips-cpu.html">
+  <meta property="og:image" content="https://iyanekib.github.io/assets/images/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Iyan Nekib, Associate Data Engineer at IBM Canada">
+  <meta name="twitter:card" content="summary_large_image">
+
   <script>
     document.documentElement.classList.add('js');
+    /* a saved accent theme, applied before first paint so the page never
+       flashes the default first. No choice means no attribute. */
+    try {
+      var theme = localStorage.getItem('ink.theme');
+      if (theme === 'blue' || theme === 'amber' || theme === 'green') document.documentElement.dataset.theme = theme;
+    } catch (e) { /* storage blocked — stay blue */ }
     /* the browser would otherwise drop you where you last were on this
        page; set before first paint so there is no visible jump */
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -21,7 +40,23 @@
         sessionStorage.removeItem('ink.nav');
       }
     } catch (e) { /* private browsing — the default wipe is fine */ }
+    /* Reached through a page transition: the wipe is the entrance, so
+       nothing on the page plays a second one. The browser's own Back
+       button gets the reverse wipe, whichever page it lands on. */
+    window.addEventListener('pagereveal', function (e) {
+      var el = document.documentElement;
+      var act = window.navigation && window.navigation.activation;
+      if (act && act.navigationType === 'traverse') {
+        if (act.from && act.entry.index < act.from.index) el.dataset.nav = 'back';
+        else delete el.dataset.nav;
+      }
+      if (e.viewTransition) el.classList.add('arrived');
+    });
   </script>
+
+  <!-- hold the first paint until the whole page is in, so a page change
+       photographs the finished thing, bear included -->
+  <link rel="expect" href="#end" blocking="render">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,19 +95,24 @@
     </defs>
   </svg>
 
-  <div class="doc">
-
-    <header class="cmdbar rise" style="--i:0">
-      <p class="cmdbar-echo"><span class="chev" aria-hidden="true">&gt;</span>/projects/mips-cpu</p>
+  <!-- the same bar, to the pixel, on every page: it holds still while
+       the page changes beneath it -->
+  <header class="cmdbar">
+    <div class="cmdbar-in">
+      <div class="cmdbar-lead">
+        <a class="cmdbar-back" href="../projects.html#p5" data-back>&larr; back</a>
+        <p class="cmdbar-echo"><span class="chev" aria-hidden="true">&gt;</span>/projects/mips-cpu</p>
+      </div>
       <nav class="cmdbar-nav" aria-label="Site sections">
         <a class="jt" href="../">/home</a>
         <a class="jt" href="../about.html">/about</a>
         <a class="jt" href="../projects.html">/projects</a>
         <a class="jt" href="../resume.html">/resume</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <hr class="rule">
+  <div class="doc">
 
     <header class="proj-head rise" style="--i:1">
       <span class="vh">Project</span>
@@ -91,33 +131,46 @@
       <p class="tags"><span>Computer Architecture</span><span>FPGA</span><span>VHDL</span><span>Digital Design</span></p>
     </header>
 
-    <div class="proj-facts rise" style="--i:2">
-      <dl class="contact d-box" aria-label="Project details">
-        <span class="box-label">Details</span>
-        <div>
-          <dt>duration</dt>
-          <dd>Sept – Dec 2024</dd>
+    <div class="proj-top rise" style="--i:2">
+      <div class="media-box d-box">
+        <span class="box-label">Vivado waveform</span>
+        <a href="../assets/projectFiles/MIPS321.jpg" target="_blank" rel="noopener"><img src="../assets/projectFiles/MIPS321.jpg" alt="Vivado simulation waveform of the CPU running a multiplication test, with the output value 00000078 circled by hand in red" decoding="async"></a>
+      </div>
+      <div class="proj-facts">
+        <dl class="contact d-box" aria-label="Project details">
+          <span class="box-label">Details</span>
+          <div>
+            <dt>duration</dt>
+            <dd>Sept – Dec 2024</dd>
+          </div>
+          <div>
+            <dt>domain</dt>
+            <dd>Computer Architecture</dd>
+          </div>
+          <div>
+            <dt>type</dt>
+            <dd>Academic Project</dd>
+          </div>
+          <div>
+            <dt>hardware</dt>
+            <dd>Zynq FPGA (BRAM)</dd>
+          </div>
+        </dl>
+        <div class="stats d-box" aria-label="Key figures">
+          <span class="box-label">Numbers</span>
+          <div><span class="stat-n">32-bit</span><span class="stat-l">Architecture Width</span></div>
+          <div><span class="stat-n">FSM</span><span class="stat-l">Control Strategy</span></div>
+          <div><span class="stat-n">FPGA</span><span class="stat-l">Hardware Validated</span></div>
         </div>
-        <div>
-          <dt>domain</dt>
-          <dd>Computer Architecture</dd>
-        </div>
-        <div>
-          <dt>type</dt>
-          <dd>Academic Project</dd>
-        </div>
-        <div>
-          <dt>hardware</dt>
-          <dd>Zynq FPGA (BRAM)</dd>
-        </div>
-      </dl>
-      <div class="stats d-box" aria-label="Key figures">
-        <span class="box-label">Numbers</span>
-        <div><span class="stat-n">32-bit</span><span class="stat-l">Architecture Width</span></div>
-        <div><span class="stat-n">FSM</span><span class="stat-l">Control Strategy</span></div>
-        <div><span class="stat-n">FPGA</span><span class="stat-l">Hardware Validated</span></div>
       </div>
     </div>
+
+      <!-- built by demos.js, and only shown once it has been -->
+      <section class="demo" data-demo="cpu" aria-labelledby="h-try" hidden>
+        <h2 class="sec-head sec-text" id="h-try">Try it</h2>
+        <p class="demo-lede">A sketch of the idea, not the VHDL. Pick an instruction and step it through the control states, one clock cycle at a time.</p>
+        <div class="demo-box d-box"></div>
+      </section>
 
       <section data-reveal aria-labelledby="h-project-overview">
         <h2 class="sec-head sec-text rise" style="--i:0" id="h-project-overview">Project Overview</h2>
@@ -154,23 +207,16 @@
         </ul>
       </section>
 
-      <section data-reveal aria-labelledby="h-media">
-        <h2 class="sec-head sec-text rise" style="--i:0" id="h-media">Media</h2>
-        <div class="media-grid rise" style="--i:1">
-          <div class="media-box d-box">
-            <span class="box-label">MIPS321.jpg</span>
-            <img src="../assets/projectFiles/MIPS321.jpg" alt="Circuit board close-up — representative of the MIPS CPU FPGA project" loading="lazy" decoding="async">
-          </div>
-          <dl class="spec d-box">
-            <span class="box-label">Instruction Support</span>
-            <div><dt class="step">R-type (ADD, SUB, AND…)</dt></div>
-            <div><dt class="step">I-type (ADDI, LW, SW)</dt></div>
-            <div><dt class="step">Branch (BEQ, BNE)</dt></div>
-            <div><dt class="step">Jump (J, JAL, JR)</dt></div>
-            <div><dt class="step">Shifts (SLL, SRL)</dt></div>
-            <div><dt class="step">Compare (SLT, SLTI)</dt></div>
-          </dl>
-        </div>
+      <section data-reveal aria-labelledby="h-instruction-support">
+        <h2 class="sec-head sec-text rise" style="--i:0" id="h-instruction-support">Instruction Support</h2>
+        <dl class="spec d-box rise" style="--i:1">
+          <div><dt class="step">R-type (ADD, SUB, AND…)</dt></div>
+          <div><dt class="step">I-type (ADDI, LW, SW)</dt></div>
+          <div><dt class="step">Branch (BEQ, BNE)</dt></div>
+          <div><dt class="step">Jump (J, JAL, JR)</dt></div>
+          <div><dt class="step">Shifts (SLL, SRL)</dt></div>
+          <div><dt class="step">Compare (SLT, SLTI)</dt></div>
+        </dl>
       </section>
 
       <section data-reveal aria-labelledby="h-stack">
@@ -206,6 +252,16 @@
 
   </div>
 
+  <footer class="foot">
+    <p>Iyan Nekib &middot; Halifax, Nova Scotia</p>
+    <nav class="foot-links" aria-label="Contact">
+      <a href="mailto:iyan.n@outlook.com">email</a>
+      <a href="https://github.com/IyanekiB" target="_blank" rel="noopener noreferrer">github</a>
+      <a href="https://www.linkedin.com/in/iyan-nekib/" target="_blank" rel="noopener noreferrer">linkedin</a>
+    </nav>
+    <p>Plain HTML, CSS and JS. No frameworks. <a class="link" href="https://github.com/IyanekiB/IyanekiB.github.io" target="_blank" rel="noopener noreferrer">Source</a></p>
+  </footer>
+
   <script>
     /* Scroll reveal. Inline on purpose: the closed state is CSS gated
        on html.js, so whatever opens it must not depend on a request
@@ -227,10 +283,17 @@
           io.unobserve(e.target);
         });
       }, { rootMargin: '0px 0px -12% 0px' });
-      [].forEach.call(secs, function (el) { io.observe(el); });
+      [].forEach.call(secs, function (el) {
+        /* already on screen: simply be there, with no entrance */
+        if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('seen', 'still');
+        else io.observe(el);
+      });
     })();
   </script>
 
   <script src="../assets/js/terminal.js"></script>
+  <script src="../assets/js/bear.js"></script>
+  <script src="../assets/js/demos.js"></script>
+  <i id="end" hidden></i>
 </body>
 </html>
