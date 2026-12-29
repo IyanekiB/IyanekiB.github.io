@@ -10,7 +10,7 @@
   /* The one place the site's version lives. The home screen's label
      is written from it, so the string is never typed twice. Bump it
      here: patch for fixes, minor for a feature or a page. */
-  var VERSION = '2.2.5';
+  var VERSION = '2.5.0';
 
   /* Project pages sit a directory down, so their command targets need
      a prefix. The page declares it rather than the script guessing
@@ -41,11 +41,25 @@
     return tidy(probe.pathname) === tidy(window.location.pathname);
   }
 
+  /* what this page is called, in the site's own terms */
+  function whereAmI() {
+    var path = window.location.pathname.replace(/index\.html$/, '');
+    var m = /((?:projects\/)?[^/]+)\.html$/.exec(path);
+    return m ? 'on /' + m[1] : 'home';
+  }
+
+  function alreadyHere() { print("You're already " + whereAmI() + '.'); }
+
+  /* lets the optional scripts react without this one knowing of them */
+  function tell(what) {
+    document.dispatchEvent(new CustomEvent('ink', { detail: what }));
+  }
+
   function go(href) {
     var url = ROOT + href;
     /* navigating to the page you are already on reloads it, which
        replays the entrance for no reason and loses the output log */
-    if (samePath(url)) { print('Already here.'); return; }
+    if (samePath(url)) { alreadyHere(); return; }
     window.location.href = url;
   }
 
@@ -56,13 +70,49 @@
       if (!samePath(a.href)) return;
       a.setAttribute('aria-current', 'page');
       a.addEventListener('click', function (e) {
-        /* still a control -- it keeps its hover, focus and keyboard
-           behaviour. It just does not reload the page you are on and
-           replay the entrance; it takes you back to the top instead. */
         e.preventDefault();
-        window.scrollTo({ top: 0, behavior: wantsMotion() ? 'smooth' : 'auto' });
+        if (!out) return;
+        /* say so where every other answer appears. Clicking again
+           repeats the answer rather than stacking copies of it. */
+        var old = out.querySelector('.entry[data-here]');
+        if (old) old.remove();
+        newEntry();
+        current.setAttribute('data-here', '');
+        print('> ' + (a.querySelector('.row-cmd') || a).textContent.trim(), 'line-echo');
+        alreadyHere();
+        keepPromptInView();
+        tell('ok');
       });
     });
+  }
+
+  /* The page to go back to, if there is one on this site. The
+     navigation API only counts entries from here, which is exactly the
+     question; without it, the referrer has to do. */
+  function canGoBack() {
+    if (window.navigation && 'canGoBack' in window.navigation) return window.navigation.canGoBack;
+    return window.history.length > 1 &&
+      document.referrer.indexOf(window.location.origin + '/') === 0;
+  }
+
+  function goBack() {
+    var link = document.querySelector('[data-back]');
+    if (canGoBack()) { window.history.back(); return; }
+    if (!link) { print('Nothing to go back to.'); return; }
+    try { sessionStorage.setItem('ink.nav', 'back'); } catch (e) { /* default wipe */ }
+    window.location.href = link.href;
+  }
+
+  function initBack() {
+    var link = document.querySelector('[data-back]');
+    if (link) link.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      goBack();
+    });
+    /* the projects list reads this to return you to the entry you left */
+    var slug = /projects\/([^/]+)\.html$/.exec(window.location.pathname);
+    if (slug) try { sessionStorage.setItem('ink.from', slug[1]); } catch (e) { /* lands at the top */ }
   }
 
   /* Which way the page transition should wipe. The choice is made on
@@ -82,8 +132,90 @@
   function openTab(href) { window.open(href, '_blank', 'noopener'); }
 
   function reboot() {
-    try { sessionStorage.removeItem('ink.booted'); } catch (e) { /* non-fatal */ }
+    try {
+      sessionStorage.removeItem('ink.booted');
+      sessionStorage.removeItem('ink.noted');
+    } catch (e) { /* non-fatal */ }
     window.location.reload();
+  }
+
+  var EMAIL = 'iyan.n@outlook.com';
+  var SOURCE = 'https://github.com/IyanekiB/IyanekiB.github.io';
+
+  /* slug, as it appears in the address, and the name to list it by */
+  var PROJECTS = {
+    'neura-glove':          'NEURA Glove',
+    'disease-prediction':   'Disease-Symptom Prediction',
+    'train-simulation':     'Train System Simulation',
+    'civilization-replica': 'Java Civilization VI Replica',
+    'mips-cpu':             '32-bit MIPS CPU'
+  };
+  var SLUGS = Object.keys(PROJECTS);
+
+  /* "default" is the absence of a choice: blue, with a colour of its own
+     for each project. The other names are checked in every page's head
+     script as well. */
+  var THEMES = ['default', 'blue', 'amber', 'green'];
+
+  function pad(text, width) {
+    return text + ' '.repeat(Math.max(1, width - text.length));
+  }
+
+  function email() {
+    printLink(EMAIL, 'mailto:' + EMAIL);
+    if (!navigator.clipboard) return;
+    /* the entry is held on to: another command may have started its own
+       by the time the browser answers. Say "copied" only if it was. */
+    var entry = current;
+    navigator.clipboard.writeText(EMAIL).then(function () {
+      print('Copied to your clipboard.', 'line-echo', entry);
+      keepPromptInView();
+    }, function () { /* refused — the address is on screen either way */ });
+  }
+
+  function openProject(arg) {
+    if (!arg) {
+      print('Which one?');
+      SLUGS.forEach(function (s) { print('  /open ' + pad(s, 22) + PROJECTS[s]); });
+      return;
+    }
+    /* enough of the name to be sure is enough: /open neura */
+    var hits = SLUGS.indexOf(arg) > -1 ? [arg] : SLUGS.filter(function (s) {
+      return s.indexOf(arg) > -1;
+    });
+    if (hits.length === 1) { go('projects/' + hits[0] + '.html'); return; }
+    print((hits.length ? 'More than one project matches: ' : 'No project called: ') + arg, 'line-err');
+    print('Type /open to list them.');
+  }
+
+  function theme(arg) {
+    var root = document.documentElement;
+    var now = root.dataset.theme || 'default';
+    if (THEMES.indexOf(arg) === -1) {
+      if (arg) print('No theme called: ' + arg, 'line-err');
+      THEMES.forEach(function (t) {
+        print('  /theme ' + pad(t, 10) + (t === now ? '(current)' : ''));
+      });
+      return;
+    }
+    if (arg === 'default') delete root.dataset.theme;
+    else root.dataset.theme = arg;
+    try {
+      if (arg === 'default') localStorage.removeItem('ink.theme');
+      else localStorage.setItem('ink.theme', arg);
+    } catch (e) { /* lasts for this page only */ }
+    print('Theme set to ' + arg + '.');
+  }
+
+  function whoami() {
+    print('Iyan Nekib, Associate Data Engineer at IBM Canada');
+    print('Halifax, Nova Scotia');
+  }
+
+  function colophon() {
+    print('Plain HTML, CSS and JS. No frameworks, no build step.');
+    print('Set in IBM Plex Mono and hosted on GitHub Pages.');
+    printLink('Read the source', SOURCE);
   }
 
   /* one property per command — /help reads this, so it can never
@@ -92,9 +224,15 @@
     home:     { d: 'Start here',                  run: function () { go('./'); } },
     about:    { d: 'Background and skills',       run: function () { go('about.html'); } },
     projects: { d: 'What I have built',           run: function () { go('projects.html'); } },
-    resume:   { d: 'Download the PDF',            run: function () { go('resume.html'); } },
+    resume:   { d: 'Read or download it',            run: function () { go('resume.html'); } },
+    back:     { d: 'The page you came from',      run: goBack },
+    open:     { d: 'Open a project by name',      run: openProject, args: SLUGS },
+    email:    { d: 'Show and copy my address',    run: email },
     github:   { d: 'github.com/IyanekiB',         run: function () { openTab('https://github.com/IyanekiB'); } },
     linkedin: { d: 'in/iyan-nekib',               run: function () { openTab('https://www.linkedin.com/in/iyan-nekib/'); } },
+    whoami:   { d: 'The short version',           run: whoami },
+    theme:    { d: 'Change the accent colour',    run: theme, args: THEMES },
+    colophon: { d: 'How this site is made',       run: colophon },
     version:  { d: 'What this build is',          run: function () { print('iyan-nekib v' + VERSION); } },
     help:     { d: 'List every command',          run: printHelp },
     clear:    { d: 'Clear the output',            run: function () { out.replaceChildren(); current = null; } },
@@ -103,45 +241,118 @@
 
   var NAMES = Object.keys(CMDS);
 
+  /* how an optional script adds a command of its own */
+  window.ink = {
+    add: function (name, entry) { CMDS[name] = entry; NAMES.push(name); },
+    print: function (text) { print(text); }
+  };
+
   /* textContent only — never innerHTML, so typed input can never
      introduce markup */
-  function print(text, cls) {
+  function print(text, cls, entry) {
     var el = document.createElement('div');
     el.className = cls || 'line-out';
     el.textContent = text;
-    (current || out).appendChild(el);
+    (entry || current || out).appendChild(el);
+    return el;
+  }
+
+  function printLink(text, href) {
+    var a = document.createElement('a');
+    a.href = href;
+    a.textContent = text;
+    if (/^https?:/.test(href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    print('').appendChild(a);
   }
 
   function printHelp() {
     print('Commands:');
-    NAMES.forEach(function (n) {
-      print('  /' + n + ' '.repeat(Math.max(1, 12 - n.length)) + CMDS[n].d);
-    });
+    NAMES.forEach(function (n) { print('  /' + pad(n, 12) + CMDS[n].d); });
   }
 
-  function normalise(raw) {
-    return raw.trim().replace(/^\/+/, '').toLowerCase();
+  /* Input is a command and an optional argument. A project's address,
+     as every project page echoes it in its header, is accepted as
+     another way of writing /open. */
+  function parse(raw) {
+    var text = raw.trim().replace(/^\/+/, '').toLowerCase()
+      .replace(/^projects\/(?=.)/, 'open ');
+    var cut = text.search(/\s/);
+    return cut === -1
+      ? { name: text, arg: '' }
+      : { name: text.slice(0, cut), arg: text.slice(cut).trim() };
+  }
+
+  function known(name) {
+    return Object.prototype.hasOwnProperty.call(CMDS, name);
+  }
+
+  /* edit distance, for a mistyped command */
+  function distance(a, b) {
+    var row = [], i, j;
+    for (j = 0; j <= b.length; j++) row[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var diag = row[0];
+      row[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        var up = row[j];
+        row[j] = Math.min(up + 1, row[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diag = up;
+      }
+    }
+    return row[b.length];
+  }
+
+  /* two slips at most, and never more than a third of the word, so a
+     short command is not offered for something unrelated */
+  function nearest(name) {
+    var best = null, least = Infinity;
+    NAMES.forEach(function (n) {
+      var d = distance(name, n);
+      if (d < least) { least = d; best = n; }
+    });
+    return least <= Math.min(2, Math.ceil(best.length / 3)) ? best : null;
+  }
+
+  /* output is added above the prompt, which pushes it down the page */
+  function keepPromptInView() {
+    cmd.scrollIntoView({ block: 'nearest' });
   }
 
   function submit(raw) {
-    var name = normalise(raw);
-    if (!name) return;
+    var p = parse(raw);
+    if (!p.name) return;
 
     newEntry();
     print('> ' + raw.trim(), 'line-echo');
 
-    if (Object.prototype.hasOwnProperty.call(CMDS, name)) {
-      CMDS[name].run();
+    if (known(p.name)) {
+      CMDS[p.name].run(p.arg);
+      tell('ok');
     } else {
-      print('Unknown command: ' + name, 'line-err');
-      print('Type /help to list what is available.');
+      var guess = nearest(p.name);
+      print('Unknown command: ' + p.name, 'line-err');
+      print(guess ? 'Did you mean /' + guess + '?' : 'Type /help to list what is available.');
+      tell('unknown');
     }
+    keepPromptInView();
   }
 
-  /* longest common prefix of the matching command names */
+  /* Completes the command name, or the argument for a command that
+     lists what it accepts. "shared" is the whole line as far as every
+     match agrees on it. */
   function complete(value) {
-    var frag = normalise(value);
-    var hits = NAMES.filter(function (n) { return n.indexOf(frag) === 0; });
+    var line = value.replace(/^\s+/, '').replace(/^\/+/, '').toLowerCase();
+    var lead = '/', pool = NAMES, frag = line;
+
+    var m = /^(projects\/)(.*)$/.exec(line) || /^(\S+\s+)(.*)$/.exec(line);
+    if (m) {
+      var name = m[1].trim();
+      pool = name === 'projects/' ? SLUGS : (known(name) && CMDS[name].args) || [];
+      lead = '/' + m[1];
+      frag = m[2];
+    }
+
+    var hits = pool.filter(function (n) { return n.indexOf(frag) === 0; });
     if (!hits.length) return null;
 
     var shared = hits.reduce(function (a, b) {
@@ -150,7 +361,7 @@
       return a.slice(0, i);
     });
 
-    return { hits: hits, shared: shared };
+    return { hits: hits, shared: lead + shared, lead: lead };
   }
 
   /* the markup carries the name only; the version is appended here so
@@ -234,6 +445,9 @@
     var form = document.getElementById('prompt');
     if (!form || !form.parentNode) return;
 
+    /* already used the prompt this session, so the note has done its job */
+    try { if (sessionStorage.getItem('ink.noted')) return; } catch (e) { /* show it */ }
+
     /* On the home screen the terminal clips its own contents, so this
        note goes in the same wrapper as the other one in order to hang
        over the edge. Elsewhere the page body does not clip, so it can
@@ -241,6 +455,15 @@
     var host = stage || form.parentNode;
     host.classList.add('note-host');
     host.appendChild(makeNote('note-prompt', 'Type where you want to go from here as well!'));
+  }
+
+  function retireNote() {
+    try { sessionStorage.setItem('ink.noted', '1'); } catch (e) { /* returns next page */ }
+    var note = document.querySelector('.note-prompt:not(.gone)');
+    if (!note) return;
+    if (!wantsMotion()) { note.remove(); return; }
+    note.classList.add('gone');
+    setTimeout(function () { note.remove(); }, 450);
   }
 
   function size() {
@@ -451,6 +674,15 @@
      arbitrary pick among them, which skipped entries going down
      and froze going up. Scroll position answers the question
      directly, and identically in both directions. */
+  function cameBack() {
+    var act = window.navigation && window.navigation.activation;
+    if (act && act.navigationType) {
+      return act.navigationType === 'traverse' && !!act.from && act.entry.index < act.from.index;
+    }
+    var nav = performance.getEntriesByType('navigation')[0];
+    return !!nav && nav.type === 'back_forward';
+  }
+
   function initBrowser() {
     var win = document.querySelector('.browser');
     var list = document.querySelector('.work-list');
@@ -459,6 +691,7 @@
     var tabs = win.querySelectorAll('.tab');
     var shots = win.querySelectorAll('.shot');
     var slug = win.querySelector('.u-slug');
+    var view = win.querySelector('a.browser-view');
     var items = list.querySelectorAll('.work-item');
 
     /* one tab and one screenshot per entry, or the indices below
@@ -477,6 +710,7 @@
 
     function setActive(i) {
       if (i === at || i < 0 || i >= items.length) return;
+      var first = at === -1;
       at = i;
 
       for (var k = 0; k < items.length; k++) {
@@ -488,11 +722,18 @@
         else tabs[k].removeAttribute('aria-current');
       }
 
+      if (items[i].dataset.accent) win.dataset.accent = items[i].dataset.accent;
+
+      /* the screenshot opens whichever project it is showing */
+      var more = items[i].querySelector('.work-more a');
+      if (view && more) view.href = more.href;
+
       if (!slug) return;
       slug.textContent = items[i].dataset.slug || '';
       /* restart the blur: new text alone will not replay an
          animation that has already finished */
       slug.style.animation = 'none';
+      if (first) return;          /* arriving is not a change of tab */
       void slug.offsetWidth;
       slug.style.animation = '';
     }
@@ -620,8 +861,32 @@
 
     window.addEventListener('resize', function () { measure(); schedule(); });
 
+    /* Coming back from a project lands on that project. A hash is the
+       same request made by a plain link. Everything on the way there is
+       marked as seen: returning should look like nothing was lost. */
+    function landing() {
+      var hash = /^#p(\d+)$/.exec(window.location.hash);
+      if (hash) return +hash[1] - 1;
+      if (document.documentElement.dataset.nav !== 'back' && !cameBack()) return -1;
+      var from = null;
+      try { from = sessionStorage.getItem('ink.from'); } catch (e) { /* top it is */ }
+      return [].findIndex.call(items, function (el) { return el.dataset.slug === from; });
+    }
+
+    function land() {
+      var i = landing();
+      if (i < 0 || !rows[i]) return;
+      window.scrollTo(0, Math.max(0, rows[i].mid - refOffset()));
+      setActive(i);
+      for (var k = 0; k < items.length; k++) {
+        if (items[k].getBoundingClientRect().top < window.innerHeight) items[k].classList.add('seen', 'still');
+      }
+    }
+
     measure();
+    land();
     pick();
+    window.addEventListener('pageshow', function (e) { if (!e.persisted) land(); });
 
     /* the layout is measured in ch, so a late webfont swap moves
        every entry out from under the positions cached above */
@@ -635,6 +900,7 @@
     stampVersion();
     initCurrent();
     initNavDirection();
+    initBack();
     initMedia();
     initNotes();
     initBrowser();
@@ -665,19 +931,25 @@
       cursor = history.length;
       cmd.value = '';
       size();
+      retireNote();         /* before the command: /reboot brings it back */
       submit(raw);
     });
 
     cmd.addEventListener('keydown', function (e) {
       if (e.key === 'Tab') {
-        e.preventDefault();
+        /* Tab only completes when there is something to complete. In
+           every other case it moves focus as usual, or a keyboard
+           visitor could never get past the prompt. */
+        if (e.shiftKey || !cmd.value.trim()) return;
         var m = complete(cmd.value);
-        if (!m) return;
-        cmd.value = '/' + m.shared;
+        if (!m || (m.hits.length === 1 && cmd.value === m.shared)) return;
+        e.preventDefault();
+        cmd.value = m.shared;
         size();
         if (m.hits.length > 1) {
           newEntry();
-          print(m.hits.map(function (n) { return '/' + n; }).join('   '));
+          print(m.hits.map(function (n) { return m.lead + n; }).join('   '));
+          keepPromptInView();
         }
         return;
       }
@@ -695,10 +967,14 @@
 
   /* Every navigation starts at the top. The head script already turns
      off the browser's own scroll restoration, so this only has to cover
-     the back-forward cache, where no fresh load happens at all. A hash
-     is left alone: the projects tab links are real anchors. */
-  window.addEventListener('pageshow', function () {
-    if (!window.location.hash) window.scrollTo(0, 0);
+     the back-forward cache, where no fresh load happens at all. Two
+     exceptions: a hash is a request for somewhere else, and going back
+     to the projects list returns to the project you left. */
+  window.addEventListener('pageshow', function (e) {
+    if (window.location.hash) return;
+    /* restored whole from the cache, the list is still where it was */
+    if (document.querySelector('.work-list') && (e.persisted || cameBack())) return;
+    window.scrollTo(0, 0);
   });
 
   if (document.readyState === 'loading') {

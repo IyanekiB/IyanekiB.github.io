@@ -7,6 +7,19 @@
   <meta name="author" content="Iyan Nekib">
   <title>Iyan Nekib</title>
 
+  <link rel="canonical" href="https://iyanekib.github.io/">
+  <meta name="theme-color" content="#24252a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Iyan Nekib">
+  <meta property="og:title" content="Iyan Nekib">
+  <meta property="og:description" content="Iyan Nekib — Electrical and Computer Engineering graduate. Systems software, embedded hardware, and simulation projects.">
+  <meta property="og:url" content="https://iyanekib.github.io/">
+  <meta property="og:image" content="https://iyanekib.github.io/assets/images/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Iyan Nekib, Associate Data Engineer at IBM Canada">
+  <meta name="twitter:card" content="summary_large_image">
+
   <script>
     /* Decide before first paint whether this session gets the opening
        sequence, so a revisit never flashes it. Runs ahead of the
@@ -14,6 +27,12 @@
        at the end of <body>, where the elements actually exist. */
     (function () {
       document.documentElement.classList.add('js');
+      /* a saved accent theme, applied before first paint so the page never
+         flashes the default first. No choice means no attribute. */
+      try {
+        var theme = localStorage.getItem('ink.theme');
+        if (theme === 'blue' || theme === 'amber' || theme === 'green') document.documentElement.dataset.theme = theme;
+      } catch (e) { /* storage blocked — stay blue */ }
       /* the browser would otherwise drop you where you last were on
          this page; set before first paint so there is no jump */
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -26,6 +45,18 @@
           sessionStorage.removeItem('ink.nav');
         }
       } catch (e) { /* private browsing — the default wipe is fine */ }
+      /* Reached through a page transition: the wipe is the entrance, so
+         nothing on the page plays a second one. The browser's own Back
+         button gets the reverse wipe, whichever page it lands on. */
+      window.addEventListener('pagereveal', function (e) {
+        var el = document.documentElement;
+        var act = window.navigation && window.navigation.activation;
+        if (act && act.navigationType === 'traverse') {
+          if (act.from && act.entry.index < act.from.index) el.dataset.nav = 'back';
+          else delete el.dataset.nav;
+        }
+        if (e.viewTransition) el.classList.add('arrived');
+      });
       try {
         if (sessionStorage.getItem('ink.booted')) return;
       } catch (e) { /* private browsing — fall through and show it */ }
@@ -83,7 +114,9 @@
           </svg>
 
           <p class="meta rise" style="--i:2">
-            <span>Electrical &amp; Computer Engineering</span>
+            <span class="meta-role">Associate Data Engineer</span>
+            <span class="meta-role">at IBM Canada</span>
+            <span>Halifax, Nova Scotia</span>
             <span>~/iyan/portfolio</span>
           </p>
         </section>
@@ -96,7 +129,7 @@
               <a class="row rise" style="--i:4" href="./"><span class="row-cmd">/home</span><span class="row-desc">Start here</span></a>
               <a class="row rise" style="--i:5" href="about.html"><span class="row-cmd">/about</span><span class="row-desc">Background and skills</span></a>
               <a class="row rise" style="--i:6" href="projects.html"><span class="row-cmd">/projects</span><span class="row-desc">What I have built</span></a>
-              <a class="row rise" style="--i:7" href="resume.html"><span class="row-cmd">/resume</span><span class="row-desc">Download the PDF</span></a>
+              <a class="row rise" style="--i:7" href="resume.html"><span class="row-cmd">/resume</span><span class="row-desc">Read or download it</span></a>
             </div>
             <p class="box-foot rise" style="--i:8">… or type a command below</p>
           </section>
@@ -106,8 +139,9 @@
             <div class="rows">
               <a class="row rise" style="--i:10" href="https://github.com/IyanekiB" target="_blank" rel="noopener noreferrer"><span class="row-cmd">/github</span><span class="row-desc">github.com/IyanekiB</span></a>
               <a class="row rise" style="--i:11" href="https://www.linkedin.com/in/iyan-nekib/" target="_blank" rel="noopener noreferrer"><span class="row-cmd">/linkedin</span><span class="row-desc">in/iyan-nekib</span></a>
+              <a class="row rise" style="--i:12" href="mailto:iyan.n@outlook.com"><span class="row-cmd">/email</span><span class="row-desc">iyan.n@outlook.com</span></a>
             </div>
-            <p class="box-foot rise" style="--i:12">… /help for all commands</p>
+            <p class="box-foot rise" style="--i:13">… /help for all commands</p>
           </section>
 
         </div>
@@ -277,5 +311,6 @@
   </script>
 
   <script src="assets/js/terminal.js"></script>
+  <script src="assets/js/bear.js"></script>
 </body>
 </html>

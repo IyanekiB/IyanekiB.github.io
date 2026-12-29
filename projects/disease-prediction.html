@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-root="../">
+<html lang="en" data-root="../" data-accent="rose">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
@@ -7,8 +7,27 @@
   <meta name="author" content="Iyan Nekib">
   <title>Disease-Symptom Prediction Model — Iyan Nekib</title>
 
+  <link rel="canonical" href="https://iyanekib.github.io/projects/disease-prediction.html">
+  <meta name="theme-color" content="#24252a">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Iyan Nekib">
+  <meta property="og:title" content="Disease-Symptom Prediction Model — Iyan Nekib">
+  <meta property="og:description" content="Disease-Symptom Prediction Model — benchmarking Random Forest, SVM, and MLP classifiers on symptom text data achieving ≥99% accuracy.">
+  <meta property="og:url" content="https://iyanekib.github.io/projects/disease-prediction.html">
+  <meta property="og:image" content="https://iyanekib.github.io/assets/images/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Iyan Nekib, Associate Data Engineer at IBM Canada">
+  <meta name="twitter:card" content="summary_large_image">
+
   <script>
     document.documentElement.classList.add('js');
+    /* a saved accent theme, applied before first paint so the page never
+       flashes the default first. No choice means no attribute. */
+    try {
+      var theme = localStorage.getItem('ink.theme');
+      if (theme === 'blue' || theme === 'amber' || theme === 'green') document.documentElement.dataset.theme = theme;
+    } catch (e) { /* storage blocked — stay blue */ }
     /* the browser would otherwise drop you where you last were on this
        page; set before first paint so there is no visible jump */
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -21,7 +40,23 @@
         sessionStorage.removeItem('ink.nav');
       }
     } catch (e) { /* private browsing — the default wipe is fine */ }
+    /* Reached through a page transition: the wipe is the entrance, so
+       nothing on the page plays a second one. The browser's own Back
+       button gets the reverse wipe, whichever page it lands on. */
+    window.addEventListener('pagereveal', function (e) {
+      var el = document.documentElement;
+      var act = window.navigation && window.navigation.activation;
+      if (act && act.navigationType === 'traverse') {
+        if (act.from && act.entry.index < act.from.index) el.dataset.nav = 'back';
+        else delete el.dataset.nav;
+      }
+      if (e.viewTransition) el.classList.add('arrived');
+    });
   </script>
+
+  <!-- hold the first paint until the whole page is in, so a page change
+       photographs the finished thing, bear included -->
+  <link rel="expect" href="#end" blocking="render">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,19 +95,24 @@
     </defs>
   </svg>
 
-  <div class="doc">
-
-    <header class="cmdbar rise" style="--i:0">
-      <p class="cmdbar-echo"><span class="chev" aria-hidden="true">&gt;</span>/projects/disease-prediction</p>
+  <!-- the same bar, to the pixel, on every page: it holds still while
+       the page changes beneath it -->
+  <header class="cmdbar">
+    <div class="cmdbar-in">
+      <div class="cmdbar-lead">
+        <a class="cmdbar-back" href="../projects.html#p2" data-back>&larr; back</a>
+        <p class="cmdbar-echo"><span class="chev" aria-hidden="true">&gt;</span>/projects/disease-prediction</p>
+      </div>
       <nav class="cmdbar-nav" aria-label="Site sections">
         <a class="jt" href="../">/home</a>
         <a class="jt" href="../about.html">/about</a>
         <a class="jt" href="../projects.html">/projects</a>
         <a class="jt" href="../resume.html">/resume</a>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <hr class="rule">
+  <div class="doc">
 
     <header class="proj-head rise" style="--i:1">
       <span class="vh">Project</span>
@@ -91,34 +131,44 @@
       <p class="tags"><span>Machine Learning</span><span>NLP</span><span>Classification</span><span>Data Science</span></p>
     </header>
 
-    <div class="proj-facts rise" style="--i:2">
-      <dl class="contact d-box" aria-label="Project details">
-        <span class="box-label">Details</span>
-        <div>
-          <dt>duration</dt>
-          <dd>Jun – Aug 2025</dd>
+    <div class="proj-top rise" style="--i:2">
+      <div class="media-box d-box">
+        <span class="box-label">Random Forest, ten seeds</span>
+        <a href="../assets/projectFiles/DiseasePred1.jpg" target="_blank" rel="noopener"><img src="../assets/projectFiles/DiseasePred1.jpg" alt="Confusion matrix for the Random Forest model, summed over ten seeds. Almost every count falls on the diagonal, with a few single-digit misclassifications elsewhere." decoding="async"></a>
+      </div>
+      <div class="proj-facts">
+        <dl class="contact d-box" aria-label="Project details">
+          <span class="box-label">Details</span>
+          <div>
+            <dt>duration</dt>
+            <dd>Jun – Aug 2025</dd>
+          </div>
+          <div>
+            <dt>domain</dt>
+            <dd>Medical NLP / ML</dd>
+          </div>
+          <div>
+            <dt>type</dt>
+            <dd>Personal Project</dd>
+          </div>
+          <div>
+            <dt>source</dt>
+            <dd><a class="link" href="https://github.com/IyanekiB/Disease-Prediction-Model" target="_blank" rel="noopener noreferrer">GitHub repo</a></dd>
+          </div>
+        </dl>
+        <div class="stats d-box" aria-label="Key figures">
+          <span class="box-label">Numbers</span>
+          <div><span class="stat-n">≥99%</span><span class="stat-l">Classification Accuracy</span></div>
+          <div><span class="stat-n">3</span><span class="stat-l">Models Benchmarked</span></div>
+          <div><span class="stat-n">10</span><span class="stat-l">Validation Seeds</span></div>
         </div>
-        <div>
-          <dt>domain</dt>
-          <dd>Medical NLP / ML</dd>
-        </div>
-        <div>
-          <dt>type</dt>
-          <dd>Personal Project</dd>
-        </div>
-      </dl>
-      <div class="stats d-box" aria-label="Key figures">
-        <span class="box-label">Numbers</span>
-        <div><span class="stat-n">≥99%</span><span class="stat-l">Classification Accuracy</span></div>
-        <div><span class="stat-n">3</span><span class="stat-l">Models Benchmarked</span></div>
-        <div><span class="stat-n">10</span><span class="stat-l">Validation Seeds</span></div>
       </div>
     </div>
 
       <section data-reveal aria-labelledby="h-project-overview">
         <h2 class="sec-head sec-text rise" style="--i:0" id="h-project-overview">Project Overview</h2>
         <div class="prose rise" style="--i:1">
-          <p class="item-note">This project builds and rigorously benchmarks machine learning models for predicting diseases from textual symptom descriptions. The goal was to compare classical ML approaches on a structured NLP pipeline and establish clear evidence of which architecture performs best, and why.</p>
+          <p class="item-note">This project builds and rigorously benchmarks machine learning models for predicting diseases from textual symptom descriptions. The goal was to compare classical ML approaches on a structured NLP pipeline and establish clear evidence of which architecture performs best, and why. The accuracy figures are measured on the public Symptom2Disease dataset and are not a clinical validation.</p>
         </div>
       </section>
 
@@ -142,20 +192,13 @@
         </ul>
       </section>
 
-      <section data-reveal aria-labelledby="h-media">
-        <h2 class="sec-head sec-text rise" style="--i:0" id="h-media">Media</h2>
-        <div class="media-grid rise" style="--i:1">
-          <div class="media-box d-box">
-            <span class="box-label">DiseasePred1.jpg</span>
-            <img src="../assets/projectFiles/DiseasePred1.jpg" alt="Medical data visualization — representative of the disease prediction project" loading="lazy" decoding="async">
-          </div>
-          <dl class="spec d-box">
-            <span class="box-label">Model Comparison</span>
-            <div><dt>Random Forest</dt><dd>≥99%</dd></div>
-            <div><dt>SVM</dt><dd>≥99%</dd></div>
-            <div><dt>MLP</dt><dd>≥99%</dd></div>
-          </dl>
-        </div>
+      <section data-reveal aria-labelledby="h-model-comparison">
+        <h2 class="sec-head sec-text rise" style="--i:0" id="h-model-comparison">Model Comparison</h2>
+        <dl class="spec d-box rise" style="--i:1">
+          <div><dt>Random Forest</dt><dd>≥99%</dd></div>
+          <div><dt>SVM</dt><dd>≥99%</dd></div>
+          <div><dt>MLP</dt><dd>≥99%</dd></div>
+        </dl>
       </section>
 
       <section data-reveal aria-labelledby="h-stack">
@@ -195,6 +238,16 @@
 
   </div>
 
+  <footer class="foot">
+    <p>Iyan Nekib &middot; Halifax, Nova Scotia</p>
+    <nav class="foot-links" aria-label="Contact">
+      <a href="mailto:iyan.n@outlook.com">email</a>
+      <a href="https://github.com/IyanekiB" target="_blank" rel="noopener noreferrer">github</a>
+      <a href="https://www.linkedin.com/in/iyan-nekib/" target="_blank" rel="noopener noreferrer">linkedin</a>
+    </nav>
+    <p>Plain HTML, CSS and JS. No frameworks. <a class="link" href="https://github.com/IyanekiB/IyanekiB.github.io" target="_blank" rel="noopener noreferrer">Source</a></p>
+  </footer>
+
   <script>
     /* Scroll reveal. Inline on purpose: the closed state is CSS gated
        on html.js, so whatever opens it must not depend on a request
@@ -216,10 +269,16 @@
           io.unobserve(e.target);
         });
       }, { rootMargin: '0px 0px -12% 0px' });
-      [].forEach.call(secs, function (el) { io.observe(el); });
+      [].forEach.call(secs, function (el) {
+        /* already on screen: simply be there, with no entrance */
+        if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('seen', 'still');
+        else io.observe(el);
+      });
     })();
   </script>
 
   <script src="../assets/js/terminal.js"></script>
+  <script src="../assets/js/bear.js"></script>
+  <i id="end" hidden></i>
 </body>
 </html>

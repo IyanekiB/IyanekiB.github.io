@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-root="/">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+  <meta name="description" content="There is no page at this address.">
+  <meta name="author" content="Iyan Nekib">
+  <title>No such page — Iyan Nekib</title>
+
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#24252a">
+
+  <script>
+    document.documentElement.classList.add('js');
+    /* a saved accent theme, applied before first paint so the page never
+       flashes the default first. No choice means no attribute. */
+    try {
+      var theme = localStorage.getItem('ink.theme');
+      if (theme === 'blue' || theme === 'amber' || theme === 'green') document.documentElement.dataset.theme = theme;
+    } catch (e) { /* storage blocked — stay blue */ }
+    /* the browser would otherwise drop you where you last were on this
+       page; set before first paint so there is no visible jump */
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    /* a "previous" link asks for the reverse wipe; the choice is made
+       on the page being left, so it arrives via sessionStorage */
+    try {
+      var nav = sessionStorage.getItem('ink.nav');
+      if (nav) {
+        document.documentElement.dataset.nav = nav;
+        sessionStorage.removeItem('ink.nav');
+      }
+    } catch (e) { /* private browsing — the default wipe is fine */ }
+    /* Reached through a page transition: the wipe is the entrance, so
+       nothing on the page plays a second one. The browser's own Back
+       button gets the reverse wipe, whichever page it lands on. */
+    window.addEventListener('pagereveal', function (e) {
+      var el = document.documentElement;
+      var act = window.navigation && window.navigation.activation;
+      if (act && act.navigationType === 'traverse') {
+        if (act.from && act.entry.index < act.from.index) el.dataset.nav = 'back';
+        else delete el.dataset.nav;
+      }
+      if (e.viewTransition) el.classList.add('arrived');
+    });
+  </script>
+
+  <!-- hold the first paint until the whole page is in, so a page change
+       photographs the finished thing, bear included -->
+  <link rel="expect" href="#end" blocking="render">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/terminal.css">
+</head>
+<body class="page">
+
+  <!-- GitHub Pages serves this for any missing address, at any depth,
+       so every path here is absolute from the site root. -->
+  <!-- the same bar, to the pixel, on every page: it holds still while
+       the page changes beneath it -->
+  <header class="cmdbar">
+    <div class="cmdbar-in">
+      <div class="cmdbar-lead">
+        <a class="cmdbar-back" href="/" data-back>&larr; back</a>
+        <p class="cmdbar-echo"><span class="chev" aria-hidden="true">&gt;</span><span id="lost">/404</span></p>
+      </div>
+      <nav class="cmdbar-nav" aria-label="Site sections">
+        <a class="jt" href="/">/home</a>
+        <a class="jt" href="/about.html">/about</a>
+        <a class="jt" href="/projects.html">/projects</a>
+        <a class="jt" href="/resume.html">/resume</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="doc">
+
+    <header class="proj-head rise" style="--i:1">
+      <h1 class="proj-title">No such page</h1>
+      <p class="proj-sub">Nothing lives at this address. It may have moved, or the link may have a typo. These all work:</p>
+    </header>
+
+    <nav class="d-box file-box lost-box rise" style="--i:2" aria-label="Pages that exist">
+      <div class="rows">
+        <a class="row" href="/"><span class="row-cmd">/home</span><span class="row-desc">Start here</span></a>
+        <a class="row" href="/about.html"><span class="row-cmd">/about</span><span class="row-desc">Background and skills</span></a>
+        <a class="row" href="/projects.html"><span class="row-cmd">/projects</span><span class="row-desc">What I have built</span></a>
+        <a class="row" href="/resume.html"><span class="row-cmd">/resume</span><span class="row-desc">Read or download it</span></a>
+      </div>
+    </nav>
+
+    <hr class="rule">
+
+    <div id="out" role="log" aria-live="polite" aria-label="Command output"></div>
+
+    <form id="prompt" class="prompt" action="/" method="get">
+      <span class="chev" aria-hidden="true">&gt;</span>
+      <label class="vh" for="cmd">Type a command</label>
+      <span class="prompt-field">
+        <input id="cmd" name="cmd" type="text" autocomplete="off"
+               autocapitalize="off" autocorrect="off" spellcheck="false">
+        <span class="cursor" aria-hidden="true"></span>
+        <span class="hint" id="hint" aria-hidden="true">try "/projects" to see what I've built</span>
+      </span>
+    </form>
+
+  </div>
+
+  <footer class="foot">
+    <p>Iyan Nekib &middot; Halifax, Nova Scotia</p>
+    <nav class="foot-links" aria-label="Contact">
+      <a href="mailto:iyan.n@outlook.com">email</a>
+      <a href="https://github.com/IyanekiB" target="_blank" rel="noopener noreferrer">github</a>
+      <a href="https://www.linkedin.com/in/iyan-nekib/" target="_blank" rel="noopener noreferrer">linkedin</a>
+    </nav>
+    <p>Plain HTML, CSS and JS. No frameworks. <a class="link" href="https://github.com/IyanekiB/IyanekiB.github.io" target="_blank" rel="noopener noreferrer">Source</a></p>
+  </footer>
+
+  <script>
+    /* echo the address that was asked for. textContent, never innerHTML:
+       the path is whatever the visitor's link happened to contain */
+    (function () {
+      var path = window.location.pathname;
+      try { path = decodeURIComponent(path); } catch (e) { /* malformed — show it raw */ }
+      document.getElementById('lost').textContent = path;
+    })();
+  </script>
+
+  <script src="/assets/js/terminal.js"></script>
+  <script src="/assets/js/bear.js"></script>
+  <i id="end" hidden></i>
+</body>
+</html>
